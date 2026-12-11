@@ -1,0 +1,51 @@
+name: Build audio-only FFmpeg
+
+# Run by hand (Actions tab → Build audio-only FFmpeg → Run workflow, or `gh workflow run audio-ffmpeg.yml`).
+# Publishes ffmpeg.exe, its licenses and its exact source as an ffmpeg-free-* release.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    # (One run's apt-get once hung for over 20 minutes: a stuck run ends instead of waiting for GitHub's six hours.)
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the Windows cross-compiler
+        timeout-minutes: 10
+        run: sudo apt-get update && sudo apt-get install -y -o Acquire::Retries=3 mingw-w64 nasm make pkg-config xz-utils
+      - name: Build
+        run: bash audio-ffmpeg/build.sh
+      - name: Smoke test with Wine
+        run: |
+          sudo apt-get install -y wine > /dev/null
+          python3 -c "import wave,math,struct;w=wave.open('in.wav','wb');w.setnchannels(2);w.setsampwidth(2);w.setframerate(44100);w.writeframes(b''.join(struct.pack('<hh',int(9000*math.sin(i/20)),int(9000*math.sin(i/20))) for i in range(88200)))"
+          wine dist/ffmpeg.exe -hide_banner -y -i in.wav -vn -af "atrim=start=0.2:end=1.8,asetpts=PTS-STARTPTS,asetrate=52920,aresample=44100,afade=t=in:st=0:d=0.2,afade=t=out:st=1:d=0.3,volume=-3dB" -q:a 2 out.mp3
+          wine dist/ffmpeg.exe -hide_banner -y -ss 0.1 -to 0.9 -i out.mp3 -vn back.wav
+          test -s out.mp3 && test -s back.wav
+          wine dist/ffmpeg.exe -hide_banner -i out.mp3 2>&1 | grep Duration
+          # The lossless outputs: a trim to FLAC at the source's 16 bits, and to 32-bit float WAV.
+          wine dist/ffmpeg.exe -hide_banner -y -i in.wav -af "atrim=start=0.2:end=1.8,asetpts=PTS-STARTPTS" -c:a flac trim.flac
+          wine dist/ffmpeg.exe -hide_banner -y -i out.mp3 -c:a pcm_f32le -f wav trim.wav
+          test -s trim.flac && test -s trim.wav
+          wine dist/ffmpeg.exe -hide_banner -i trim.flac 2>&1 | grep -E 'flac.*s16'
+          # No patented decoder answers.
+          wine dist/ffmpeg.exe -hide_banner -decoders 2>/dev/null | awk '{print $2}' > decoders.txt
+          grep -qx flac decoders.txt
+          if grep -Ex 'aac|aac_fixed|aac_latm|eac3|amrnb|amrwb|wmav1|wmav2|wmapro|wmalossless|wmavoice|h264|hevc' decoders.txt; then echo 'Patented decoder built in'; exit 1; fi
+          # Nor Musepack: a pending patent application could not be traced to its end.
+          wine dist/ffmpeg.exe -hide_banner -demuxers 2>/dev/null | awk '{print $2}' > demuxers.txt
+          grep -qx mp3 demuxers.txt
+          if grep -Ex 'mpc7|mpc8' decoders.txt || grep -Ex 'mpc|mpc8' demuxers.txt; then echo 'Musepack built in'; exit 1; fi
+          # MP1 and MP2 are decoded to floats (mp1float, mp2float): the fixed-point ones clip at 16 bits.
+          grep -qx mp2float decoders.txt && grep -qx mp1float decoders.txt
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=ffmpeg-free-$(grep -m1 -oE 'FFmpeg [0-9.]+' dist/BUILD-INFO.txt | cut -d' ' -f2)-${{ github.run_number }}
+          gh release create "$TAG" dist/* --title "Audio-only ffmpeg.exe (FFmpeg $(grep -m1 -oE 'FFmpeg [0-9.]+' dist/BUILD-INFO.txt | cut -d' ' -f2))" --notes-file dist/BUILD-INFO.txt --target "${{ github.sha }}"

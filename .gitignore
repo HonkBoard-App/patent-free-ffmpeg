@@ -1,0 +1,8 @@
+# audio-ffmpeg/build.sh works in the folder it's run from
+/src/
+/prefix/
+/dist/
+# electron-ffmpeg-mf
+target/
+electron-ffmpeg-mf/out/
+node_modules/

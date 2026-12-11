@@ -1,0 +1,17 @@
+What's in this download, and its licenses
+
+ffmpeg.dll
+  The proxy from https://github.com/HonkBoard-App/patent-free-ffmpeg (electron-ffmpeg-mf), MIT license
+  (LICENSE-MIT.txt). It decodes no AAC or H.264 itself: it hands them to the decoders Windows comes with.
+
+ffmpeg_real.dll
+  Electron's own "free" build of FFmpeg (ffmpeg-v<version>-win32-x64.zip from Electron's GitHub release), unchanged.
+  It has no AAC or H.264 decoders. FFmpeg is licensed under the GNU Lesser General Public License, version 2.1 or later
+  (LGPL-2.1.txt). Its source is Chromium's copy of FFmpeg at the revision in pinned.json:
+  https://chromium.googlesource.com/chromium/third_party/ffmpeg/+/<ffmpegRevision>
+  with Electron's patches from https://github.com/electron/electron/tree/v<electron>/patches/ffmpeg
+
+If you ship these in your app: keep both as separate files beside your app's .exe (the LGPL lets users replace them),
+and include this notice, LGPL-2.1.txt and LICENSE-MIT.txt with your app's other licenses.
+
+FFmpeg is a trademark of Fabrice Bellard. Electron is a trademark of the OpenJS Foundation.

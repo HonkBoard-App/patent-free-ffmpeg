@@ -1,0 +1,20 @@
+[package]
+name = "ffmpeg"
+version = "1.0.0"
+edition = "2021"
+publish = false
+description = "An ffmpeg.dll for Electron: its patent-free FFmpeg with AAC and H.264 decoded by Windows' own Media Foundation"
+license = "MIT"
+
+# The DLL must be called ffmpeg.dll: that's the name electron.exe loads. Electron's own free ffmpeg.dll sits next to it
+# as ffmpeg_real.dll, and everything this one doesn't do itself is forwarded to it (see ffmpeg-mf.cjs).
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[profile.release]
+opt-level = 3
+panic = "abort"
+lto = true
+codegen-units = 1
+strip = true

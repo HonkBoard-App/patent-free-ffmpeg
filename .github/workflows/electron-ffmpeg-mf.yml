@@ -1,0 +1,56 @@
+name: Build the Electron ffmpeg.dll
+
+# Run by hand (Actions tab → Build the Electron ffmpeg.dll → Run workflow). Builds the proxy for the Electron version in
+# electron-ffmpeg-mf/pinned.json and publishes a ready-to-use zip (ffmpeg.dll, ffmpeg_real.dll and their licenses) as an
+# electron-v<version>-* release.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rust (the GNU toolchain, as the proxy is tested with)
+        run: rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal
+      - name: The pinned Electron's package (its version and checksums only, no download of Electron itself)
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+        run: |
+          VER=$(node -p "require('./electron-ffmpeg-mf/pinned.json').electron")
+          echo "ELECTRON_VERSION=$VER" >> "$GITHUB_ENV"
+          mkdir -p ../e && cd ../e && npm init -y > /dev/null && npm install --no-save --ignore-scripts "electron@$VER"
+      - name: Build
+        env:
+          RUSTUP_TOOLCHAIN: stable-x86_64-pc-windows-gnu
+        run: |
+          (cd electron-ffmpeg-mf && cargo test --quiet)
+          node electron-ffmpeg-mf/ffmpeg-mf.cjs build --electron ../e/node_modules/electron
+      - name: Package
+        run: |
+          REV=$(node -p "require('./electron-ffmpeg-mf/pinned.json').ffmpegRevision")
+          mkdir pack
+          cp electron-ffmpeg-mf/out/ffmpeg.dll electron-ffmpeg-mf/out/ffmpeg_real.dll electron-ffmpeg-mf/out/manifest.json pack/
+          cp LICENSE pack/LICENSE-MIT.txt
+          sed -e "s/<version>/$ELECTRON_VERSION/; s/<ffmpegRevision>/$REV/; s/<electron>/$ELECTRON_VERSION/" electron-ffmpeg-mf/NOTICE.txt > pack/NOTICE.txt
+          curl -fsSL -o pack/LGPL-2.1.txt https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt
+          ZIP="electron-ffmpeg-mf-v$ELECTRON_VERSION-win32-x64.zip"
+          (cd pack && 7z a -tzip "../$ZIP" . > /dev/null)
+          echo "ZIP=$ZIP" >> "$GITHUB_ENV"
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=electron-v$ELECTRON_VERSION-${{ github.run_number }}
+          gh release create "$TAG" "$ZIP" --title "Electron ffmpeg.dll for Electron $ELECTRON_VERSION" --latest=false --target "${{ github.sha }}" \
+            --notes "For Electron $ELECTRON_VERSION on Windows x64. Unzip and put ffmpeg.dll and ffmpeg_real.dll beside your app's .exe, replacing the ffmpeg.dll there. See the README for details."
