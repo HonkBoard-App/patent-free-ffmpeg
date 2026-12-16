@@ -1,8 +1,8 @@
 {
-  "electron": "44.11.5",
+  "electron": "44.12.2",
   "chromium": "152.0.7977.169",
   "ffmpegRevision": "2b68d2babae73714846961fb0ee47e3b3d2e39a9",
-  "freeZip": "ffmpeg-v44.11.5-win32-x64.zip",
-  "freeZipSha256": "4a1669513ead8f05396a14e8df3618dc3e7428a376e7a12fe1f0df50d2cbf2a1",
-  "freeDllSha256": "4e43b2f60d2adb2437d244784869ad5707c03035fcd698fe3fc095cfc3fbeebd"
+  "freeZip": "ffmpeg-v44.12.2-win32-x64.zip",
+  "freeZipSha256": "c373ae9976ba1d7f15f0e863e974e9f0781bdf39f851c4f5a1d09d7a38b91906",
+  "freeDllSha256": "9d3f82351228d7b4e70c75867bfb47ff1b6964085e59f10f8db675b83611f31a"
 }

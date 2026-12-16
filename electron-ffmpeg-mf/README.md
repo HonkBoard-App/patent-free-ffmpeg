@@ -67,7 +67,7 @@ On GitHub, **Actions → Build the Electron ffmpeg.dll → Run workflow** builds
 
 `cargo test` runs the unit tests (the bitstream parsers, H.264 headers and trims) without Electron.
 
-**Currently pinned:** Electron 44.11.5 (Chromium 152, FFmpeg `2b68d2ba`).
+**Currently pinned:** Electron 44.12.2 (Chromium 152, FFmpeg `2b68d2ba`).
 
 ## Electron upgrades
 
