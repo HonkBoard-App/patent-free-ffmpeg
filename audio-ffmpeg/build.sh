@@ -9,7 +9,8 @@
 # each one's reason. The check after the build stops it if a patented one gets back in.
 set -euo pipefail
 
-FFMPEG_VERSION=8.1.3
+FFMPEG_VERSION=8.1.4
+FFMPEG_SHA256=8155bdaf6640bfcec206d543a152832d1737a225eb64edf7d9e4f912f0f04bac
 LAME_VERSION=3.100
 HOST=x86_64-w64-mingw32
 ROOT=$(pwd)
@@ -18,6 +19,7 @@ DIST=$ROOT/dist
 mkdir -p src "$PREFIX" "$DIST"
 
 curl -fsSL -o "src/ffmpeg-$FFMPEG_VERSION.tar.xz" "https://ffmpeg.org/releases/ffmpeg-$FFMPEG_VERSION.tar.xz"
+printf '%s  %s\n' "$FFMPEG_SHA256" "src/ffmpeg-$FFMPEG_VERSION.tar.xz" | sha256sum -c -
 curl -fsSL -o "src/lame-$LAME_VERSION.tar.gz" "https://downloads.sourceforge.net/project/lame/lame/$LAME_VERSION/lame-$LAME_VERSION.tar.gz"
 tar -xf "src/ffmpeg-$FFMPEG_VERSION.tar.xz" -C src
 tar -xf "src/lame-$LAME_VERSION.tar.gz" -C src

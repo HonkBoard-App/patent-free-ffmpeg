@@ -1,6 +1,6 @@
 # Audio-only FFmpeg for Windows
 
-[`build.sh`](build.sh) builds FFmpeg 8.1.3 with LAME 3.100 into a single 2.7 MB `ffmpeg.exe` for Windows x64. It has
+[`build.sh`](build.sh) checks the source archive digest and builds FFmpeg 8.1.4 with LAME 3.100 into a single `ffmpeg.exe` for Windows x64. It has
 no patented codecs, and it's licensed LGPL-2.1-or-later.
 
 ## What it can do
